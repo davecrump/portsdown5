@@ -376,6 +376,25 @@ fi
 cd /home/pi
 
 
+# Compile the SA VNA
+cd /home/pi/portsdown/src/vna
+touch vna.c
+make -j 4 -O
+if [ $? != "0" ]; then
+  echo
+  echo "The VNA failed to compile"
+  echo "/home/pi/portsdown/src/vna/vna.c"
+  cd /home/pi
+  exit
+else
+  echo
+  echo "Successful VNA compile"
+  echo
+  mv /home/pi/portsdown/src/vna/vna /home/pi/portsdown/bin/vna
+fi
+cd /home/pi
+
+
 echo "All apps successfuly compiled"
 exit
 

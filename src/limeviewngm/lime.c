@@ -134,8 +134,8 @@ void *lime_thread(void *arg)
   {
     //printf("Set init sample rate:     LMS_SetSampleRate(device, %.1f, 4)\n", bandwidth);
     //LMS_SetSampleRate(device, bandwidth, 4);
-    printf("Set init sample rate:     LMS_SetSampleRate(device, %.1f, 1)\n", bandwidth);
-    LMS_SetSampleRate(device, bandwidth, 1);
+    printf("Set init sample rate:     LMS_SetSampleRate(device, %.1f, 2)\n", bandwidth);
+    LMS_SetSampleRate(device, bandwidth, 2);
   }
 
   double sr_host, sr_rf;

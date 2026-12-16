@@ -810,6 +810,19 @@ mv /home/pi/portsdown/src/picoview/picoview /home/pi/portsdown/bin/picoview
 cd /home/pi
 
 
+# Compile the VNA
+echo
+echo "-------------------------"
+echo "----- Compiling VNA -----"
+echo "-------------------------"
+
+cd /home/pi/portsdown/src/vna
+make -j 4 -O
+  SUCCESS=$?; BuildLogMsg $SUCCESS "VNA compile"
+mv /home/pi/portsdown/src/vna/vna /home/pi/portsdown/bin/vna
+cd /home/pi
+
+
 if [ "$UPDATE" == "true" ]; then    # SDRPlay drivers only installed in stage 2 of build
   # Compile the SDRPlay BandViewer
   echo
@@ -906,13 +919,13 @@ if [ "$UPDATE" == "false" ]; then
 
 else   # Update
 
-  DisplayUpdateMsg "Update Complete.  Rebooting"
-  echo $(date -u) "Update Complete" | sudo tee -a /home/pi/p5_initial_build_log.txt  > /dev/null
-
   # Record the Version Number in the build log
   printf "Version number: " | sudo tee -a /home/pi/p5_initial_build_log.txt  > /dev/null
   head -c 9 /home/pi/portsdown/version_history.txt | sudo tee -a /home/pi/p5_initial_build_log.txt  > /dev/null
   echo | sudo tee -a /home/pi/p5_initial_build_log.txt  > /dev/null
+
+  DisplayUpdateMsg "Update Complete.  Rebooting"
+  echo $(date -u) "Update Complete" | sudo tee -a /home/pi/p5_initial_build_log.txt  > /dev/null
 
   echo
   echo "--------------------------------------------"

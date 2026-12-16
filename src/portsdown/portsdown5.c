@@ -90,6 +90,7 @@ typedef struct
   uint16_t symbolrate;
   uint16_t fec;
   uint16_t limegain;
+  char audio[63];
 } config_t;
 
 static config_t config = 
@@ -102,7 +103,8 @@ static config_t config =
   .freqoutput = 437.00,
   .symbolrate = 333,
   .fec = 23,
-  .limegain = 88
+  .limegain = 88,
+  .audio = "auto"
 };
 
 int IndexButtonInArray=0;
@@ -218,7 +220,7 @@ pthread_t thstream;                    //  Listens during streamer
 // 6  System Config
 // 7  Test Equipment
 // 8  Receive
-// 9
+// 9  Transmit Monitoring Menu
 // 10
 // 11 TX Modulation
 // 12 TX Encoding
@@ -236,8 +238,18 @@ pthread_t thstream;                    //  Listens during streamer
 // 24 Receive Presets
 // 25 Stream Player
 // 26 Stream TX presets
+// 27
+// 28
+// 29
+// 30
+// 31
 // 32 Decision of 2
 // 33 Decision of 3
+// 34
+// 35
+// 36
+// 37
+// 38
 // 39 Select Test Card
 
 // 41 Alpha Keyboard
@@ -268,6 +280,7 @@ void ReadSavedParams();
 void ReadLMRXPresets();
 void ReadStreamPresets();
 int file_exist (char *filename);
+int CheckLimeMiniConnect();
 
 // Handle touch and mouse
 int openTouchScreen(int NoDevice);
@@ -363,6 +376,8 @@ void Define_Menu25();
 void Highlight_Menu25();
 void Define_Menu26();
 void Highlight_Menu26();
+void Define_Menu27();
+void Highlight_Menu27();
 void Define_Menu31();
 void Highlight_Menu31();
 void Define_Menu32();
@@ -389,6 +404,7 @@ void selectFreqoutput(int Button);
 void selectFEC(int Button);
 void selectBand(int Button);
 void selectGain(int Button);
+void selectAudio(int Button);
 void SelectStartApp(int Button);
 void togglewebcontrol();
 void togglehdmiresolution();
@@ -675,6 +691,10 @@ void ReadSavedParams()
   strcpy(response, "0");  // highlight null responses
   GetConfigParam(PATH_PCONFIG, "fec", response);
   config.fec = atoi(response);
+
+  strcpy(response, "-");  // highlight null responses
+  GetConfigParam(PATH_PCONFIG, "audio", response);
+  strcpy(config.audio, response);
 
   strcpy(response, "0");  // highlight null responses
   GetConfigParam(PATH_PCONFIG, "testcard", response);
@@ -971,6 +991,39 @@ int file_exist (char *filename)
     // file doesn't exist
     return 1;
   }
+}
+
+
+/***************************************************************************//**
+ * @brief Checks whether a Lime Mini (V1 or V2) is connected
+ *
+ * @param
+ *
+ * @return 0 if present, 1 if absent
+*******************************************************************************/
+
+int CheckLimeMiniConnect()
+{
+  FILE *fp;
+  char response[255];
+  int responseint;
+
+  /* Open the command for reading. */
+  fp = popen("lsusb | grep -q '0403:601f' ; echo $?", "r");
+  if (fp == NULL) {
+    printf("Failed to run command\n" );
+    exit(1);
+  }
+
+  /* Read the output a line at a time - output it. */
+  while (fgets(response, 7, fp) != NULL)
+  {
+    responseint = atoi(response);
+  }
+
+  /* close */
+  pclose(fp);
+  return responseint;
 }
 
 
@@ -3491,7 +3544,10 @@ void redrawMenu()
     case 26:
       Highlight_Menu26();
       break;
-    case 39:
+    case 27:
+      Highlight_Menu27();
+      break;
+     case 39:
       Highlight_Menu39();
       break;
   }
@@ -3564,8 +3620,8 @@ void Define_Menu1()
   AddButtonStatus(1, 11, "Caption^On", &Blue);
   AddButtonStatus(1, 11, "Caption^On", &Green);
 
-  AddButtonStatus(1, 12, "Audio^Auto", &Blue);
-  AddButtonStatus(1, 12, "Audio^Auto", &Green);
+  AddButtonStatus(1, 12, "Audio^", &Blue);
+  AddButtonStatus(1, 12, "Audio^", &Green);
 
   AddButtonStatus(1, 13, "Atten^None", &Blue);
   AddButtonStatus(1, 13, "Atten^None", &Green);
@@ -3598,6 +3654,7 @@ void Define_Menu1()
 
   AddButtonStatus(1, 22, "Output to^Lime Mini", &Blue);
   AddButtonStatus(1, 22, "Output to^Lime Mini", &Green);
+  AddButtonStatus(1, 22, "Output to^Lime Mini", &Grey);
 
   AddButtonStatus(1, 23, "Format^16:9", &Blue);
   AddButtonStatus(1, 23, "Format^16:9", &Green);
@@ -3760,8 +3817,14 @@ void Highlight_Menu1()
   if (strcmp(config.modeoutput, "LIMEDVB") == 0)
   {
     AmendButtonStatus(1, 22, 0, "Output to^Lime DVB", &Blue);
-    AmendButtonStatus(1, 22, 1, "Output to^Lime DVB", &Green);
-    isLime = true;
+    if (CheckLimeMiniConnect() == 0)
+    {
+      AmendButtonStatus(1, 22, 1, "Output to^Lime Mini", &Green);
+      isLime = true;    }
+    else
+    {
+      AmendButtonStatus(1, 22, 1, "Output to^Lime Mini", &Grey);
+    }
   }
   if (strcmp(config.modeoutput, "LIMEUSB") == 0)
   {
@@ -3899,6 +3962,18 @@ void Highlight_Menu1()
   {
     AmendButtonStatus(1, 19, 0, "Gain", &Blue);
     AmendButtonStatus(1, 19, 1, "Gain", &Green);
+  }
+
+  // Display Audio Source on button 12
+  if (strcmp(config.audio, "auto") == 0)
+  {
+    AmendButtonStatus(1, 12, 0, "Audio^Auto", &Blue);
+    AmendButtonStatus(1, 12, 1, "Audio^Auto", &Green);
+  }
+  else
+  {
+    AmendButtonStatus(1, 12, 0, "Audio^Dongle", &Blue);
+    AmendButtonStatus(1, 12, 1, "Audio^Dongle", &Green);
   }
 }
 
@@ -4046,6 +4121,9 @@ void Define_Menu7()
   AddButtonStatus(7, 23, "KeyLimePi^Power Meter", &Blue);
   AddButtonStatus(7, 23, "KeyLimePi^Power Meter", &Grey);
 
+  AddButtonStatus(7, 24, "KeyLimePi^VNA", &Blue);
+  AddButtonStatus(7, 24, "KeyLimePi^VNA", &Grey);
+
   AddButtonStatus(7, 15, "LimeSDR^BandViewer", &Blue);
   AddButtonStatus(7, 15, "LimeSDR^BandViewer", &Grey);
 
@@ -4094,7 +4172,7 @@ void Highlight_Menu7()
   {
     SetButtonStatus(7, i, 0);
   }
-  for (i = 20; i < 24; i++)
+  for (i = 20; i < 25; i++)
   {
     SetButtonStatus(7, i, 0);
   }
@@ -4106,6 +4184,7 @@ void Highlight_Menu7()
     SetButtonStatus(7, 21, 1);
     SetButtonStatus(7, 22, 1);
     SetButtonStatus(7, 23, 1);
+    SetButtonStatus(7, 24, 1);
   }
   else
   {
@@ -4565,11 +4644,11 @@ void Highlight_Menu9()
   }
   if (strcmp(config.encoding, "H264") == 0)
   {
-    AmendButtonStatus(9, 21, 0, "Encoding^H264",&Grey);
+    AmendButtonStatus(9, 21, 0, "Encoding^H264", &Grey);
   }
   if (strcmp(config.encoding, "H265") == 0)
   {
-    AmendButtonStatus(9, 21, 0, "Encoding^H265",&Grey);
+    AmendButtonStatus(9, 21, 0, "Encoding^H265", &Grey);
   }
   if (strcmp(config.encoding, "H266") == 0)
   {
@@ -4578,6 +4657,60 @@ void Highlight_Menu9()
   if (strcmp(config.encoding, "TS File") == 0)
   {
     AmendButtonStatus(9, 21, 0, "Encoding^from TS File", &Grey);
+  }
+
+  // Display Correct Output Device on Button 22
+  if (strcmp(config.modeoutput, "STREAMER") == 0)
+  {
+    AmendButtonStatus(9, 22, 0, "Output to^Streamer", &Grey);
+  }
+  if (strcmp(config.modeoutput, "IPTSOUT") == 0)
+  {
+    AmendButtonStatus(9, 22, 0, "Output to^IPTS", &Grey);
+  }
+  if (strcmp(config.modeoutput, "HDMI") == 0)
+  {
+    AmendButtonStatus(9, 22, 0, "Output to^HDMI", &Grey);
+  }
+  if (strcmp(config.modeoutput, "PLUTO") == 0)
+  {
+    AmendButtonStatus(9, 22, 0, "Output to^Pluto", &Grey);
+  }
+  if (strcmp(config.modeoutput, "PLUTOF5OEO") == 0)
+  {
+    AmendButtonStatus(9, 22, 0, "Output to^Pluto (F5OEO)", &Grey);
+  }
+  if (strcmp(config.modeoutput, "EXPRESS16") == 0)
+  {
+    AmendButtonStatus(9, 22, 0, "Output to^Express 16", &Grey);
+  }
+  if (strcmp(config.modeoutput, "EXPRESS32") == 0)
+  {
+    AmendButtonStatus(9, 22, 0, "Output to^Express 32", &Grey);
+  }
+  if (strcmp(config.modeoutput, "LIBRESDR") == 0)
+  {
+    AmendButtonStatus(9, 22, 0, "Output to^LibreSDR", &Grey);
+  }
+  if (strcmp(config.modeoutput, "LIMEMINI") == 0)
+  {
+    AmendButtonStatus(9, 22, 0, "Output to^Lime Mini", &Grey);
+  }
+  if (strcmp(config.modeoutput, "LIMEDVB") == 0)
+  {
+    AmendButtonStatus(9, 22, 0, "Output to^Lime DVB", &Grey);
+  }
+  if (strcmp(config.modeoutput, "LIMEUSB") == 0)
+  {
+    AmendButtonStatus(9, 22, 0, "Output to^Lime USB", &Grey);
+  }
+  if (strcmp(config.modeoutput, "LIMEXTRX") == 0)
+  {
+    AmendButtonStatus(9, 22, 0, "Output to^Lime XTRX", &Grey);
+  }
+  if (strcmp(config.modeoutput, "LIMEMINING") == 0)
+  {
+    AmendButtonStatus(9, 22, 0, "Output to^Lime Mini NG", &Grey);
   }
 
   // Display Correct Output Format on Button 23
@@ -4610,6 +4743,10 @@ void Highlight_Menu9()
   if (strcmp(config.videosource, "ATEMUSB") == 0)
   {
     AmendButtonStatus(9, 24, 0, "Source^ATEM USB", &Grey);
+  }
+  if (strcmp(config.videosource, "CAMLINK4K") == 0)
+  {
+    AmendButtonStatus(9, 24, 0, "Source^CamLink 4K", &Grey);
   }
   if (strcmp(config.videosource, "TestCard") == 0)
   {
@@ -5837,6 +5974,42 @@ void Highlight_Menu26()
 }
 
 
+void Define_Menu27()
+{
+  strcpy(MenuTitle[27], "Transmit Audio Source Menu (27)");
+
+  AddButtonStatus(27, 20, "Auto", &Blue);
+  AddButtonStatus(27, 20, "Auto", &Green);
+
+  AddButtonStatus(27, 21, "USB Dongle", &Blue);
+  AddButtonStatus(27, 21, "USB Dongle", &Green);
+
+  AddButtonStatus(27, 4, "Exit to^Main Menu", &DBlue);
+}
+
+
+void Highlight_Menu27()
+{
+  if (strcmp(config.audio, "auto") == 0)
+  {
+    SetButtonStatus(27, 20, 1);
+  }
+  else
+  {
+    SetButtonStatus(27, 20, 0);
+  }
+
+  if (strcmp(config.audio, "dongle") == 0)
+  {
+    SetButtonStatus(27, 21, 1);
+  }
+  else
+  {
+    SetButtonStatus(27, 21, 0);
+  }
+}
+
+
 void Define_Menu31()                          // Decision 1 Menu
 {
   AddButtonStatus(31, 4, " ", &Black);
@@ -6185,6 +6358,7 @@ void Define_Menus()
   Define_Menu24();
   Define_Menu25();
   Define_Menu26();
+  Define_Menu27();
   Define_Menu31();
   Define_Menu32();
   Define_Menu33();
@@ -6971,6 +7145,9 @@ void selectTestEquip(int Button)   // Test Equipment
     case 23:                             // KeyLimePi Bolo Power Meter
       cleanexit(174);
       break;
+    case 24:                             // KeyLimePi VNA
+      cleanexit(182);
+      break;
   }
 }
 
@@ -7402,6 +7579,22 @@ void selectGain(int Button)  // SDR Gain
 
 //  }
 
+}
+
+
+void selectAudio(int Button)  // Transmitter Aueo Source
+{
+  switch(Button)
+  {
+    case 20:
+      strcpy(config.audio, "auto");
+      break;
+    case 21:
+      strcpy(config.audio, "dongle");
+      break;
+  }
+
+  SetConfigParam(PATH_PCONFIG, "audio", config.audio);
 }
 
 
@@ -9124,6 +9317,11 @@ void waitForScreenAction()
           }
           redrawMenu();
           break;
+        case 12:                                                      // Select Audio
+          printf("MENU 27\n");                                        // Audio menu
+          CurrentMenu = 27;
+          redrawMenu();
+          break;
         case 15:                                                      // Select Frequency
           printf("MENU 16\n");                                        // Frequency menu
           CurrentMenu = 16;
@@ -9374,6 +9572,7 @@ void waitForScreenAction()
         case 21:
         case 22:
         case 23:
+        case 24:
           selectTestEquip(i);          // Select test equip
           redrawMenu();                // Show 
           usleep(500000);
@@ -10064,6 +10263,29 @@ void waitForScreenAction()
         }
         continue;
       }
+      if (CurrentMenu == 27)           // Audio Source Selection Menu
+      {
+        printf("Menu %d, Button %d\n", CallingMenu, i);
+        CallingMenu = 27;
+        switch (i)
+        {
+        case 4:                        // Back to Main Menu
+          printf("MENU 1 \n");
+          CurrentMenu = 1;
+          redrawMenu();
+          break;
+        case 20:
+        case 21:
+          selectAudio(i);              // Select Audio Source
+          redrawMenu();                // Show
+          usleep(500000);
+          CurrentMenu = 1;
+          redrawMenu();                // and return to menu 1
+          break;
+        }
+        continue;
+      }
+
       if (CurrentMenu == 39)           // Set Stream Outputs Menu
       {
         printf("Menu %d, Button %d\n", CallingMenu, i);

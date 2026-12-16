@@ -1,4 +1,4 @@
-// siggentouch4.c
+// siggen5.c
 /*
 This program is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -1115,8 +1115,8 @@ int StartExpressServer()
     system(BashText);
 
     // Start the server
-    strcpy(BashText, "cd /home/pi/express_server; ");
-    strcat(BashText, "sudo nice -n -40 /home/pi/express_server/express_server  >/dev/null 2>/dev/null &");
+    strcpy(BashText, "cd /home/pi/portsdown/src/express_server; ");
+    strcat(BashText, "sudo nice -n -40 /home/pi/portsdown/src/express_server/express_server  >/dev/null 2>/dev/null &");
     system(BashText);
     strcpy(BashText, "cd /home/pi");
     system(BashText);

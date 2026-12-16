@@ -28,6 +28,9 @@
 #include <signal.h>
 #include "limesdr_utilng.h"
 
+#include <lime/LimeSuite.h>
+
+
 // Global variable used by the signal handler and capture/encoding loop
 static int want_quit = 0;
 
