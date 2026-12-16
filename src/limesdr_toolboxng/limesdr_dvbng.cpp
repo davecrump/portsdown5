@@ -46,6 +46,8 @@
 htonl() */
 #include <arpa/inet.h>  /* inet_addr() */
 #include <netdb.h>
+#include <wiringPi.h>
+
 #else
 
 /* Windows-specific includes */
@@ -213,7 +215,6 @@ bool Tune(lms_stream_t *tx_stream, bool fpga)  // Carrier Mode
 
 bool RunWithFile(lms_stream_t *tx_stream, bool live, bool fpga)
 {
-
 	static unsigned char BufferTS[BUFFER_SIZE];
 	static char Garbage[188];
 	static uint64_t DebugReceivedpacket = 0;
@@ -226,6 +227,7 @@ bool RunWithFile(lms_stream_t *tx_stream, bool live, bool fpga)
 
 	if (live)
 	{
+
 		int nin; //, nout;
 		int ret = ioctl(fileno(input), FIONREAD, &nin);
 
@@ -234,6 +236,7 @@ bool RunWithFile(lms_stream_t *tx_stream, bool live, bool fpga)
 			//fprintf(stderr,"Pipein=%d\n",nin);
 			usleep(0);
 			//NullFiller(1);
+printf("Run with File called live  and returned true\n");
 			return true;
 		}
 
@@ -290,58 +293,37 @@ bool RunWithFile(lms_stream_t *tx_stream, bool live, bool fpga)
 			return true;
 		}
 	}
-	for (int i = 0; i < NbRead; i += 188)
-	{
-		int len = 0;
-		/*if ((BufferTS[i + 1] == 0x1F) && (BufferTS[i + 2] == 0xFF))
-			continue; // Remove Null packets*/
-		if (ModeDvb == DVBS)
-			len = DvbsAddTsPacket(BufferTS + i + TsRecoveryIndex);
-		if (ModeDvb == DVBS2)
-			len = Dvbs2AddTsPacket(BufferTS + i + TsRecoveryIndex);
 
-		if (len != 0)
-		{
-			if (!fpga)
-			{
-				sfcmplx *Frame = NULL;
-				//fprintf(stderr, "Len %d\n", len);
-				if (ModeDvb == DVBS)
-					Frame = Dvbs_get_IQ();
-				if (ModeDvb == DVBS2)
-					Frame = Dvbs2_get_IQ();
+  for (int i = 0; i < NbRead; i += 188)
+  {
+    int len = 0;
+    /*if ((BufferTS[i + 1] == 0x1F) && (BufferTS[i + 2] == 0xFF))
+      continue; // Remove Null packets*/
+    if (ModeDvb == DVBS)
+      len = DvbsAddTsPacket(BufferTS + i + TsRecoveryIndex);
+    if (ModeDvb == DVBS2)
+      len = Dvbs2AddTsPacket(BufferTS + i + TsRecoveryIndex);
+    if (len != 0)
+    {
+      sfcmplx *Frame = NULL;
+      //fprintf(stderr, "Len %d\n", len);
+      if (ModeDvb == DVBS)
+        Frame = Dvbs_get_IQ();
+      if (ModeDvb == DVBS2)
+        Frame = Dvbs2_get_IQ();
 
-				lms_stream_meta_t meta;
-				meta.flushPartialPacket = false;
-				meta.timestamp = 0;
-				meta.waitForTimestamp = false;
-				int nb_samples = LMS_SendStream(tx_stream, Frame, len, &meta, 1000);
-                printf("nb_samples = %d, len = %d\n", nb_samples, len);
-				if (nb_samples != len)
-					fprintf(stderr, "TimeOUT %d\n", nb_samples);
-			}
-			else
-			{
-				short *Frame = NULL;
-				int fpgalen;
-				if (ModeDvb == DVBS)
-					Frame = Dvbs_get_MapIQ(&fpgalen);
-				if (ModeDvb == DVBS2)
-					Frame = Dvbs2_get_MapIQ(&fpgalen);
+      lms_stream_meta_t meta;
+      meta.flushPartialPacket = false;
+      meta.timestamp = 0;
+      meta.waitForTimestamp = false;
+      int nb_samples = LMS_SendStream(tx_stream, Frame, len, &meta, 1000);
+      if (nb_samples != len)
+        fprintf(stderr, "TimeOUT %d\n", nb_samples);
+    }
+  }
+  //int n, ret;
 
-				lms_stream_meta_t meta;
-				meta.flushPartialPacket = false;
-				meta.timestamp = 0;
-				meta.waitForTimestamp = false;
-				int nb_samples = LMS_SendStream(tx_stream, Frame, fpgalen, &meta, 1000);
-				if (nb_samples != fpgalen)
-					fprintf(stderr, "TimeOUT %d\n", nb_samples);
-			}
-		}
-	}
-	//int n, ret;
-
-	return true;
+  return true;
 }
 
 // Global variable used by the signal handler and capture/encoding loop
@@ -400,7 +382,16 @@ int main(int argc, char **argv)
 	bool WithCalibration = false;
 	bool FPGAMapping = false;
         uint8_t gpio_band = 0;
-	bool LimeSDR_USB = false;        
+	bool LimeSDR_USB = false;
+
+  //int GPIO_PTT = 29;
+
+  // Set up wiringPi module
+  //if (wiringPiSetup() < 0)
+  //{
+  //  return 0;
+  //}
+    
 
 	while (1)
 	{
@@ -593,7 +584,10 @@ int main(int argc, char **argv)
 	else
 		fprintf(stderr, "Using file mode\n");
 
-	// Init LimeSDR
+  //pinMode(GPIO_PTT, OUTPUT);
+  //digitalWrite(GPIO_PTT, LOW);
+
+  // Init LimeSDR
 
   // Determine correct Antenna first
   char const *antenna = "BAND1";  // correct for < 2 GHz LimeSDR USB, or > 2 GHz LimeSDR Mini or LMN
@@ -607,6 +601,8 @@ int main(int argc, char **argv)
     antenna = "BAND2";
   }
 
+  // printf("\n\nAntenna: %s\n", antenna);
+
 	double host_sample_rate;
 
 	//if (FPGAMapping)		SymbolRate = SymbolRate / 2;
@@ -616,16 +612,6 @@ int main(int argc, char **argv)
 		sample_rate = SymbolRate;
 
 	bandwidth_calibrating = SymbolRate * 1.35 * upsample;
-
-
-	printf("\nInit Parameters:\n\nsample_rate %f\n", sample_rate);
-
-	printf("bandwidth_calibrating %f\n", bandwidth_calibrating);
-
-	printf("gain %f\n", gain);
-
-	printf("Antenna: %s\n", antenna);
-
 	if (limesdr_init(sample_rate,
 					 freq,
 					 bandwidth_calibrating,
@@ -638,12 +624,8 @@ int main(int argc, char **argv)
 					 &host_sample_rate,
 					 WithCalibration) < 0)
 	{
-    	printf("Init Failed\n");    
 		return 1;
 	}
-
-
-    printf("Init Complete\n");    
 
     	// Set up GPIOs for output
 	uint8_t gpio_dir = 0x8F; // set the 4 LSBs and the MSB to write
@@ -694,104 +676,83 @@ int main(int argc, char **argv)
 		tx_stream.dataFmt = lms_stream_t::LMS_FMT_I16;
 	
 
-	
-	if(FPGAMapping)
-	{
-		uint16_t FpgaCustomRegister=0;
-		FpgaCustomRegister=upsample&0x7;
-		switch(Constellation)
-		{
-			case M_QPSK:FpgaCustomRegister|=(0<<3);break;
-			case M_8PSK:FpgaCustomRegister|=(1<<3);break;
-			default:fprintf(stderr,"ERROR: FPGA mode support only QPSK,8PSK\n");break;
-		}
-		// Handle digital gain
-		FpgaCustomRegister |= (dig_gain << 5) & 0x3E0;
-		LMS_WriteFPGAReg(device, 0x0B, FpgaCustomRegister);
-	}
-
 	if (LMS_SetupStream(device, &tx_stream) < 0)
 	{
 		fprintf(stderr, "LMS_SetupStream() : %s\n", LMS_GetLastErrorMessage());
 		return 1;
 	}
+	if (SetGFIR(device, upsample) < 0)
+	{
+		fprintf(stderr, "SetGFIR() : %s\n", LMS_GetLastErrorMessage());
+		return -1;
+	}
 
-printf("Calling SetGFIR(device, %d\n", upsample);
-  if (SetGFIR(device, upsample) < 0)
-  {
-    fprintf(stderr, "SetGFIR() : %s\n", LMS_GetLastErrorMessage());
-    return -1;
-  }
+	if (upsample > 1)
+		LMS_SetGFIR(device, LMS_CH_TX, 0, LMS_GFIR3, true);
+	else
+		LMS_SetGFIR(device, LMS_CH_TX, 0, LMS_GFIR3, false);
 
-  if (upsample > 1)
-  {
-    LMS_SetGFIR(device, LMS_CH_TX, 0, LMS_GFIR3, true);
-  }
-  else
-  {
-    LMS_SetGFIR(device, LMS_CH_TX, 0, LMS_GFIR3, false);
-  }
+	//int DebugCount = 0;
+	//bool FirstTx = true;
+	//bool Transition = true;
+	LMS_StartStream(&tx_stream);
+	LMS_SetNormalizedGain(device, LMS_CH_TX, channel, gain);
 
-  //int DebugCount = 0;
-  //bool FirstTx = true;
-  //bool Transition = true;
-  LMS_StartStream(&tx_stream);
-  LMS_SetNormalizedGain(device, LMS_CH_TX, channel, gain);
+	// Set PTT
+	if (gpio_band < 128)
+	{
+		 gpio_band = gpio_band + 128;
+	}
 
-  // Set PTT
-  if (gpio_band < 128)
-  {
-    gpio_band = gpio_band + 128;
-  }
+	// Set PTT on
+   	if (LMS_GPIOWrite(device, &gpio_band, 1)!=0) //1 byte buffer is enough to write 8 GPIO pins on LimeSDR-USB
+    	{
+		fprintf(stderr, "LMS_SetupStream() : %s\n", LMS_GetLastErrorMessage());
+		return 1;
+    	}
 
-  // Set PTT on
-  if (LMS_GPIOWrite(device, &gpio_band, 1)!=0) //1 byte buffer is enough to write 8 GPIO pins on LimeSDR-USB
-  {
-    fprintf(stderr, "LMS_SetupStream() : %s\n", LMS_GetLastErrorMessage());
-    return 1;
-  }
+	// Set  Fan on
+   	LMS_WriteFPGAReg(device, 0xCC, 0x01);  // Enable manual fan control
+        LMS_WriteFPGAReg(device, 0xCD, 0x01);  // Turn fan on
 
-  // Set  Fan on
-  LMS_WriteFPGAReg(device, 0xCC, 0x01);  // Enable manual fan control
-  LMS_WriteFPGAReg(device, 0xCD, 0x01);  // Turn fan on
+	while (!want_quit)
+	{
 
-  // Main loop
-  while (!want_quit)
-  {
-    RunWithFile(&tx_stream, isapipe, FPGAMapping);
+		RunWithFile(&tx_stream, isapipe, FPGAMapping);
 
-    lms_stream_status_t Status;
-    LMS_GetStreamStatus(&tx_stream, &Status);
-    if (Status.fifoFilledCount < Status.fifoSize * 0.25)
-    {
-      //while(Status.fifoFilledCount<Status.fifoSize*0.9)
-      {
-        LMS_GetStreamStatus(&tx_stream, &Status);
-        NullFiller(&tx_stream, 10, FPGAMapping);
-        //fprintf(stderr,"Underflow %d/%d\n",Status.fifoFilledCount,Status.fifoSize);
-      }
-    }
+		lms_stream_status_t Status;
+		LMS_GetStreamStatus(&tx_stream, &Status);
+printf("Status.fifoFilledCount = %d Status.fifoSize %d\n", Status.fifoFilledCount, Status.fifoSize);
 
-    //if (DebugCount % 1000 == 0)
-    //{
-    //	fprintf(stderr, "Fifo =%d/%d dropped %d underrun %d overrun %d Link=%f \n", Status.fifoFilledCount, Status.fifoSize, Status.droppedPackets,
-    //    Status.underrun, Status.overrun, Status.linkRate);
-    //}
-    //DebugCount++;
-  }
+		if (Status.fifoFilledCount < Status.fifoSize * 0.25)
+		{
+			//while(Status.fifoFilledCount<Status.fifoSize*0.9)
+			{
+				LMS_GetStreamStatus(&tx_stream, &Status);
+				NullFiller(&tx_stream, 10, FPGAMapping);
+				//fprintf(stderr,"Underflow %d/%d\n",Status.fifoFilledCount,Status.fifoSize);
+			}
+		}
 
-  // Set PTT off
-  gpio_band = gpio_band - 128;
-  LMS_GPIOWrite(device, &gpio_band, 1);
+		//if (DebugCount % 1000 == 0)
+		//{
+		//	fprintf(stderr, "Fifo =%d/%d dropped %d underrun %d overrun %d Link=%f \n", Status.fifoFilledCount, Status.fifoSize, Status.droppedPackets, Status.underrun, Status.overrun, Status.linkRate);
+		//}
+		//DebugCount++;
+	}
 
-  // Set  Fan auto
-  LMS_WriteFPGAReg(device, 0xCC, 0x00);  // Enable auto fan control
+	// Set PTT off
+	gpio_band = gpio_band - 128;
+	LMS_GPIOWrite(device, &gpio_band, 1);
 
-  LMS_SetNormalizedGain(device, LMS_CH_TX, channel, 0);
-  LMS_StopStream(&tx_stream);
-  LMS_DestroyStream(device, &tx_stream);
-  LMS_EnableChannel(device, LMS_CH_TX, channel, false);
-  LMS_Close(device);
+	// Set  Fan auto
+   	LMS_WriteFPGAReg(device, 0xCC, 0x00);  // Enable auto fan control
 
-  return 0;
+	LMS_SetNormalizedGain(device, LMS_CH_TX, channel, 0);
+	LMS_StopStream(&tx_stream);
+	LMS_DestroyStream(device, &tx_stream);
+	LMS_EnableChannel(device, LMS_CH_TX, channel, false);
+	LMS_Close(device);
+
+	return 0;
 }

@@ -1,4 +1,4 @@
-FLAGS = -Wall -llimesuiteng -g -O2 -Wl,-rpath,/home/pi/LimeSuiteNG/build/lib/ -L/home/pi/LimeSuiteNG/build/lib/
+FLAGS = -Wall -llimesuiteng -g -O2 -Wl,-rpath,/home/pi/LimeSuiteNG/build/lib/ -llimesuiteng-legacyapi -L/home/pi/LimeSuiteNG/build/lib/
 
 all:
 	gcc -o limesdr_dump limesdr_dump.c limesdr_utilng.c $(FLAGS)

@@ -1,6 +1,6 @@
 #! /bin/bash
 
-# Compile portsdown gui
+# Start Portsdown Scheduler
 
 # set -x
 

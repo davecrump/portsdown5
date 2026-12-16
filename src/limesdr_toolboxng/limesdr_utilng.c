@@ -26,6 +26,9 @@
 #include <string.h>
 #include <unistd.h>
 
+#include <lime/LimeSuite.h>
+
+
 int limesdr_set_channel(const unsigned int freq,
 						const double bandwidth_calibrating,
 						const double gain,

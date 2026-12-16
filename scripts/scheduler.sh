@@ -130,6 +130,7 @@ ChooseBandViewerSDR()
 # 178  Spectrum Analyser TG Swept
 # 179  Spectrum Analyser TG Zero
 # 181  Pico Viewer
+# 182  Spectrum Analyser Network Analyser
 # 192  Reboot from GUI
 # 193  Rotate 7 inch and reboot
 # 197  Start Ryde RX
@@ -464,6 +465,10 @@ while [ "$GUI_RETURN_CODE" -gt 127 ] || [ "$GUI_RETURN_CODE" -eq 0 ];  do
     ;;
     181)
       /home/pi/portsdown/bin/picoview
+      GUI_RETURN_CODE="$?"
+    ;;
+    182)
+      /home/pi/portsdown/bin/vna
       GUI_RETURN_CODE="$?"
     ;;
     192)

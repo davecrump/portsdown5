@@ -23,6 +23,7 @@ sudo killall sweeper > /dev/null 2>/dev/null
 sudo killall power_meter > /dev/null 2>/dev/null
 sudo killall noise_meter > /dev/null 2>/dev/null
 sudo killall dmm > /dev/null 2>/dev/null
+sudo killall vna > /dev/null 2>/dev/null
 
 # KeyLimePi Analyser processes
 sudo killall sa_if > /dev/null 2>/dev/null

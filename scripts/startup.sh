@@ -94,6 +94,10 @@ fi
 # Sort out the display orientation and size
 source /home/pi/portsdown/scripts/display_check_on_boot.sh
 
+# Create the temp file for Sig Gen State
+echo "state=off" > /home/pi/tmp/siggen_state.txt
+echo "mod=off" >> /home/pi/tmp/siggen_state.txt
+
 # Start the Touchscreen Scheduler
 source /home/pi/portsdown/scripts/scheduler.sh
 
