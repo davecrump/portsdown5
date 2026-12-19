@@ -4121,8 +4121,8 @@ void Define_Menu7()
   AddButtonStatus(7, 23, "KeyLimePi^Power Meter", &Blue);
   AddButtonStatus(7, 23, "KeyLimePi^Power Meter", &Grey);
 
-  AddButtonStatus(7, 24, "KeyLimePi^VNA", &Blue);
-  AddButtonStatus(7, 24, "KeyLimePi^VNA", &Grey);
+  AddButtonStatus(7, 24, "LimeSDR^VNA", &Blue);
+  AddButtonStatus(7, 24, "LimeSDR^VNA", &Grey);
 
   AddButtonStatus(7, 15, "LimeSDR^BandViewer", &Blue);
   AddButtonStatus(7, 15, "LimeSDR^BandViewer", &Grey);
@@ -4172,7 +4172,7 @@ void Highlight_Menu7()
   {
     SetButtonStatus(7, i, 0);
   }
-  for (i = 20; i < 25; i++)
+  for (i = 20; i < 24; i++)
   {
     SetButtonStatus(7, i, 0);
   }
@@ -4184,7 +4184,6 @@ void Highlight_Menu7()
     SetButtonStatus(7, 21, 1);
     SetButtonStatus(7, 22, 1);
     SetButtonStatus(7, 23, 1);
-    SetButtonStatus(7, 24, 1);
   }
   else
   {
